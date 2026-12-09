@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>لوّن مع Bigz</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#07060D">
+<style>
+:root{--night:#07060D;--panel:#110E1C;--panel2:#171328;--violet:#8B5CF6;--violet2:#A78BFA;--gold:#FACC15;--text:#F4F2FF;--muted:#A7A3C2}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--night);color:var(--text);font-family:"PingAR LT",Tajawal,Cairo,"Segoe UI",Tahoma,sans-serif;overscroll-behavior:none}
+body{display:flex;flex-direction:column;min-height:100%}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;background:linear-gradient(180deg,#171328,#07060D)}
+header h1{margin:0;font-size:20px;font-weight:800}
+header h1 span{color:var(--violet2)}
+header small{color:var(--muted);font-size:13px}
+.pages{display:flex;gap:8px;overflow-x:auto;padding:8px 16px;scrollbar-width:none}
+.pages::-webkit-scrollbar{display:none}
+.pages button{flex:0 0 auto;width:64px;height:76px;border-radius:12px;border:2px solid transparent;background:#fff;padding:3px;cursor:pointer}
+.pages button img{width:100%;height:100%;object-fit:contain;display:block}
+.pages button.on{border-color:var(--gold);box-shadow:0 0 0 3px rgba(250,204,21,.25)}
+main{flex:1;display:flex;gap:14px;padding:8px 16px 16px;min-height:0}
+.stage{flex:1;display:flex;flex-direction:column;align-items:center;min-width:0}
+.ptitle{font-size:17px;font-weight:700;margin:2px 0 8px;color:var(--text)}
+.board{position:relative;background:#fff;border-radius:14px;box-shadow:0 0 40px rgba(139,92,246,.35);overflow:hidden;touch-action:none;max-width:100%}
+.zoom{position:absolute;inset:0;transform-origin:0 0;will-change:transform}
+.board canvas{position:absolute;inset:0;width:100%;height:100%}
+.zrow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.zrow button{min-height:48px;border-radius:12px;border:1px solid #2c2447;background:var(--panel2);color:var(--text);font:inherit;font-size:20px;font-weight:800;cursor:pointer}
+.zhint{color:var(--muted);font-size:12px;margin-top:6px}
+.board canvas#lines{pointer-events:none}
+.side{width:230px;display:flex;flex-direction:column;gap:12px}
+.box{background:var(--panel);border:1px solid #241d3d;border-radius:14px;padding:12px}
+.box h3{margin:0 0 8px;font-size:14px;color:var(--muted);font-weight:600}
+.swatches{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.swatches button{aspect-ratio:1;border-radius:50%;border:3px solid rgba(255,255,255,.15);cursor:pointer;padding:0}
+.swatches button.on{border-color:#fff;transform:scale(1.12);box-shadow:0 0 0 3px var(--violet)}
+.tools{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.tools button,.actions button{min-height:52px;border-radius:12px;border:1px solid #2c2447;background:var(--panel2);color:var(--text);font:inherit;font-size:14px;font-weight:700;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.tools button i{font-style:normal;font-size:20px}
+.tools button.on{background:var(--violet);border-color:var(--violet2)}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.actions .save{grid-column:1/-1;background:var(--gold);color:#1a1406;border:none}
+.size{display:flex;align-items:center;gap:8px;margin-top:8px;color:var(--muted);font-size:13px}
+.size input{flex:1;accent-color:var(--violet)}
+.ov{position:fixed;inset:0;background:rgba(7,6,13,.92);display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;z-index:9}
+.ov.on{display:flex}.ov img{max-width:92vw;max-height:72vh;border-radius:12px;background:#fff;-webkit-touch-callout:default}
+.ov p{margin:0;font-size:16px;text-align:center}.ov .row{display:flex;gap:10px}
+.ov button{min-height:48px;padding:0 22px;border-radius:12px;border:none;font:inherit;font-weight:700;font-size:15px;cursor:pointer}
+.ov .yes{background:#F43F5E;color:#fff}.ov .no{background:#171328;color:#F4F2FF;border:1px solid #2c2447}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:6px 0 12px}
+footer a{color:var(--violet2)}
+@media (max-width:820px){
+  main{flex-direction:column;padding:6px 10px 12px}
+  .side{width:auto;flex-direction:row;flex-wrap:wrap}
+  .side .box{flex:1 1 300px}
+  .swatches{grid-template-columns:repeat(10,1fr)}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>لوّن مع <span>Bigz</span></h1>
+  <small id="btitle"></small>
+</header>
+<nav class="pages" id="pages" aria-label="صفحات الدفتر"></nav>
+<main>
+  <section class="stage">
+    <div class="ptitle" id="ptitle"></div>
+    <div class="board" id="board">
+      <div class="zoom" id="zoom"><canvas id="paint"></canvas><canvas id="lines"></canvas></div>
+    </div>
+  </section>
+  <aside class="side">
+    <div class="box">
+      <h3>الألوان</h3>
+      <div class="swatches" id="sw"></div>
+    </div>
+    <div class="box">
+      <h3>الأدوات</h3>
+      <div class="tools">
+        <button data-tool="fill" class="on"><i>🪣</i>تعبئة</button>
+        <button data-tool="brush"><i>🖍️</i>قلم</button>
+        <button data-tool="eraser"><i>🧽</i>ممحاة</button>
+        <button data-tool="pan"><i>✋</i>تحريك</button>
+      </div>
+      <div class="zrow"><button id="zin" aria-label="تكبير">＋</button><button id="zout" aria-label="تصغير">－</button><button id="zfit" aria-label="الصفحة كاملة">⤢</button></div>
+      <div class="zhint">كبّر بإصبعين لتلوين الأجزاء الصغيرة</div>
+      <label class="size">حجم القلم <input type="range" id="size" min="4" max="60" value="16"></label>
+    </div>
+    <div class="box actions">
+      <button id="undo">↩︎ تراجع</button>
+      <button id="clear">مسح الصفحة</button>
+      <button id="save" class="save">حفظ الصورة</button>
+    </div>
+  </aside>
+</main>
+<footer>من متجر <a href="https://bigz-sa.com" target="_blank" rel="noopener">Bigz</a> — دفاتر تلوين أصلية للأطفال</footer>
+
+<div class="ov" id="ovGate"><h2 style="margin:0;font-size:26px">لوّن مع <span style="color:#A78BFA">Bigz</span></h2><p id="gateMsg">افتح رابط التلوين الموجود في دفترك لتبدأ التلوين.</p><div class="row"><a class="yes" id="gateSample" style="min-height:48px;padding:12px 22px;border-radius:12px;background:#8B5CF6;color:#fff;text-decoration:none;font-weight:700">جرّب دفترًا مجانيًا</a><a class="no" href="https://bigz-sa.com" style="min-height:48px;padding:12px 22px;border-radius:12px;background:#171328;color:#F4F2FF;text-decoration:none;font-weight:700;border:1px solid #2c2447">زيارة المتجر</a></div></div>
+<div class="ov" id="ovLoad"><p id="loadMsg">جارٍ تجهيز الدفتر…</p></div>
+<div class="ov" id="ovSave"><img id="shot" alt="رسمتك"><p>اضغط مطوّلًا على الصورة ثم اختر «حفظ في الصور»</p><div class="row"><button class="no" data-close>رجوع للتلوين</button></div></div>
+<div class="ov" id="ovClear"><p>تمسح ألوان هذه الصفحة؟</p><div class="row"><button class="yes" id="clearYes">إيه، امسح</button><button class="no" data-close>لا</button></div></div>
+<script>
+const SAMPLE='tircpuwj.o2SKBoJnTNoGe7ksOedLjA';let PAGES=[];const IMG={};let BOOK="";
+const COLORS=["#F43F5E","#FB923C","#FACC15","#FDE68A","#34D399","#15803D","#22D3EE","#3B82F6","#1E3A8A","#8B5CF6","#F9A8D4","#A16207","#78350F","#D6B48A","#9CA3AF","#4B5563","#111827","#FFFFFF","#FECACA","#BBF7D0"];
+const paint=document.getElementById('paint'),lines=document.getElementById('lines'),board=document.getElementById('board');
+const pc=paint.getContext('2d',{willReadFrequently:true}),lc=lines.getContext('2d');
+let W=0,H=0,mask=null,color=COLORS[0],tool='fill',undo=[],cur=1,drawing=false,last=null;
+const saved={};
+
+// palette
+const sw=document.getElementById('sw');
+COLORS.forEach((c,i)=>{const b=document.createElement('button');b.style.background=c;b.setAttribute('aria-label','لون');if(!i)b.classList.add('on');
+  b.onclick=()=>{color=c;sw.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');if(tool==='eraser')setTool('fill')};sw.appendChild(b)});
+// tools
+function setTool(t){tool=t;document.querySelectorAll('.tools button').forEach(b=>b.classList.toggle('on',b.dataset.tool===t))}
+document.querySelectorAll('.tools button').forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
+// page strip
+const nav=document.getElementById('pages');
+function buildStrip(){PAGES.forEach(p=>{const b=document.createElement('button');const im=document.createElement('img');im.src=IMG[p.n];im.alt=p.title;b.appendChild(im);b.onclick=()=>loadPage(p.n);b.dataset.n=p.n;nav.appendChild(b)});}
+
+function fit(){
+  if(!W)return;const st=document.querySelector('.stage');
+  const maxW=st.clientWidth, maxH=Math.max(320,window.innerHeight-(window.innerWidth<=820?330:190));
+  const s=Math.min(maxW/W,maxH/H);board.style.width=(W*s)+'px';board.style.height=(H*s)+'px';Z={s:1,x:0,y:0};applyZ();
+}
+addEventListener('resize',fit);
+
+function loadPage(n){
+  if(W)saved[cur]=pc.getImageData(0,0,W,H);
+  cur=n;undo=[];
+  nav.querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.n===n));
+  document.getElementById('ptitle').textContent=PAGES.find(p=>p.n===n).title||('صفحة '+n);
+  const img=new Image();img.onload=()=>{
+    W=img.width;H=img.height;paint.width=lines.width=W;paint.height=lines.height=H;
+    lc.clearRect(0,0,W,H);lc.drawImage(img,0,0);
+    const d=lc.getImageData(0,0,W,H),a=d.data;mask=new Uint8Array(W*H);
+    for(let i=0,j=0;i<a.length;i+=4,j++){const dark=a[i]<128;mask[j]=dark?1:0;a[i]=a[i+1]=a[i+2]=20;a[i+3]=dark?255:0}
+    lc.putImageData(d,0,0);
+    if(saved[n])pc.putImageData(saved[n],0,0);else{pc.fillStyle='#fff';pc.fillRect(0,0,W,H);dbGet(n).then(b=>{if(!b||cur!==n)return;const im=new Image();im.onload=()=>{if(cur===n)pc.drawImage(im,0,0)};im.src=URL.createObjectURL(b)})}
+    fit();
+  };img.src=IMG[n];
+}
+
+function hex(c){const v=parseInt(c.slice(1),16);return[v>>16&255,v>>8&255,v&255]}
+function pushUndo(){setTimeout(later,0);undo.push(pc.getImageData(0,0,W,H));if(undo.length>15)undo.shift()}
+function pos(e){const r=paint.getBoundingClientRect();return{x:Math.floor((e.clientX-r.left)*W/r.width),y:Math.floor((e.clientY-r.top)*H/r.height)}}
+
+function fill(x,y,rgb){
+  if(x<0||y<0||x>=W||y>=H)return;
+  // tapped a line? look for nearest open pixel
+  if(mask[y*W+x]){let f=false;for(let r=1;r<6&&!f;r++)for(let dy=-r;dy<=r&&!f;dy++)for(let dx=-r;dx<=r&&!f;dx++){const nx=x+dx,ny=y+dy;if(nx>=0&&ny>=0&&nx<W&&ny<H&&!mask[ny*W+nx]){x=nx;y=ny;f=true}}if(!f)return}
+  const img=pc.getImageData(0,0,W,H),d=img.data,s=(y*W+x)*4,tr=d[s],tg=d[s+1],tb=d[s+2];
+  if(Math.abs(tr-rgb[0])+Math.abs(tg-rgb[1])+Math.abs(tb-rgb[2])<6)return;
+  pushUndo();
+  const seen=new Uint8Array(W*H),stack=[x,y],tol=60;
+  const ok=p=>{if(seen[p]||mask[p])return false;const i=p*4;return Math.abs(d[i]-tr)+Math.abs(d[i+1]-tg)+Math.abs(d[i+2]-tb)<=tol};
+  while(stack.length){let cy=stack.pop(),cx=stack.pop(),p=cy*W+cx;
+    while(cx>0&&ok(p-1)){cx--;p--}
+    let up=false,dn=false;
+    while(cx<W&&ok(p)){seen[p]=1;const i=p*4;d[i]=rgb[0];d[i+1]=rgb[1];d[i+2]=rgb[2];d[i+3]=255;
+      if(cy>0){const q=p-W;if(ok(q)){if(!up){stack.push(cx,cy-1);up=true}}else up=false}
+      if(cy<H-1){const q=p+W;if(ok(q)){if(!dn){stack.push(cx,cy+1);dn=true}}else dn=false}
+      cx++;p++}
+  }
+  // bleed 1px under the lines so no white seams remain
+  for(let p=0;p<W*H;p++){if(!mask[p])continue;const xx=p%W;
+    const n=(xx>0&&seen[p-1])||(xx<W-1&&seen[p+1])||(p>=W&&seen[p-W])||(p<W*H-W&&seen[p+W]);
+    if(n){const i=p*4;d[i]=rgb[0];d[i+1]=rgb[1];d[i+2]=rgb[2]}}
+  pc.putImageData(img,0,0);
+}
+
+function stroke(a,b){pc.strokeStyle=tool==='eraser'?'#fff':color;pc.lineWidth=+document.getElementById('size').value*(W/paint.getBoundingClientRect().width);
+  pc.lineCap=pc.lineJoin='round';pc.beginPath();pc.moveTo(a.x,a.y);pc.lineTo(b.x,b.y);pc.stroke()}
+
+const zoom=document.getElementById('zoom');let Z={s:1,x:0,y:0};
+function applyZ(){const bw=board.clientWidth,bh=board.clientHeight;Z.s=Math.min(8,Math.max(1,Z.s));
+  Z.x=Math.min(0,Math.max(bw-bw*Z.s,Z.x));Z.y=Math.min(0,Math.max(bh-bh*Z.s,Z.y));
+  zoom.style.transform=`translate(${Z.x}px,${Z.y}px) scale(${Z.s})`}
+function zoomAt(cx,cy,ns){const px=(cx-Z.x)/Z.s,py=(cy-Z.y)/Z.s;Z.s=Math.min(8,Math.max(1,ns));Z.x=cx-px*Z.s;Z.y=cy-py*Z.s;applyZ()}
+function rel(e){const r=board.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
+const ptr=new Map();let pinch=null,down=null,panLast=null,multi=false;
+board.addEventListener('pointerdown',e=>{e.preventDefault();board.setPointerCapture(e.pointerId);ptr.set(e.pointerId,rel(e));
+  if(ptr.size===1){multi=false;down={...rel(e),e};
+    if(tool==='brush'||tool==='eraser'){pushUndo();drawing=true;last=pos(e);stroke(last,{x:last.x+.1,y:last.y})}
+    else if(tool==='pan')panLast=rel(e);}
+  else if(ptr.size===2){multi=true;if(drawing){drawing=false;const s=undo.pop();if(s)pc.putImageData(s,0,0)}panLast=null;
+    const [p1,p2]=[...ptr.values()];pinch={d:Math.hypot(p1.x-p2.x,p1.y-p2.y)||1,mx:(p1.x+p2.x)/2,my:(p1.y+p2.y)/2,s:Z.s,x:Z.x,y:Z.y}}
+});
+board.addEventListener('pointermove',e=>{if(!ptr.has(e.pointerId))return;ptr.set(e.pointerId,rel(e));
+  if(ptr.size>=2&&pinch){const [p1,p2]=[...ptr.values()];const d=Math.hypot(p1.x-p2.x,p1.y-p2.y),mx=(p1.x+p2.x)/2,my=(p1.y+p2.y)/2;
+    const ns=Math.min(8,Math.max(1,pinch.s*d/pinch.d)),px=(pinch.mx-pinch.x)/pinch.s,py=(pinch.my-pinch.y)/pinch.s;
+    Z.s=ns;Z.x=mx-px*ns;Z.y=my-py*ns;applyZ();return}
+  if(drawing){const p=pos(e);stroke(last,p);last=p}
+  else if(panLast){const r=rel(e);Z.x+=r.x-panLast.x;Z.y+=r.y-panLast.y;panLast=r;applyZ()}
+});
+function up(e){if(!ptr.has(e.pointerId))return;
+  if(ptr.size===1&&!multi&&tool==='fill'&&down){const r=rel(e);if(Math.hypot(r.x-down.x,r.y-down.y)<12){const p=pos(e);fill(p.x,p.y,hex(color))}}
+  ptr.delete(e.pointerId);if(ptr.size<2)pinch=null;if(!ptr.size){drawing=false;panLast=null;down=null}}
+board.addEventListener('pointerup',up);board.addEventListener('pointercancel',up);
+board.addEventListener('wheel',e=>{e.preventDefault();const r=rel(e);zoomAt(r.x,r.y,Z.s*(e.deltaY<0?1.2:1/1.2))},{passive:false});
+document.getElementById('zin').onclick=()=>zoomAt(board.clientWidth/2,board.clientHeight/2,Z.s*1.5);
+document.getElementById('zout').onclick=()=>zoomAt(board.clientWidth/2,board.clientHeight/2,Z.s/1.5);
+document.getElementById('zfit').onclick=()=>{Z={s:1,x:0,y:0};applyZ()};
+document.getElementById('undo').onclick=()=>{const s=undo.pop();if(s){pc.putImageData(s,0,0);later()}};
+document.getElementById('clear').onclick=()=>document.getElementById('ovClear').classList.add('on');
+document.getElementById('clearYes').onclick=()=>{pushUndo();pc.fillStyle='#fff';pc.fillRect(0,0,W,H);document.getElementById('ovClear').classList.remove('on')};
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('.ov').classList.remove('on'));
+document.getElementById('save').onclick=()=>{
+  const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.drawImage(paint,0,0);x.drawImage(lines,0,0);
+  document.getElementById('shot').src=c.toDataURL('image/png');document.getElementById('ovSave').classList.add('on');
+};
+
+// ---- storage (IndexedDB, best effort)
+let dbp=null;function db(){if(!dbp)dbp=new Promise(r=>{try{const q=indexedDB.open('bigz-color',1);q.onupgradeneeded=()=>q.result.createObjectStore('p');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}});return dbp}
+async function dbGet(n){const d=await db();if(!d)return null;return new Promise(r=>{try{const q=d.transaction('p').objectStore('p').get(BOOK+'/'+n);q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null)}catch(e){r(null)}})}
+let saveT=null;function later(){clearTimeout(saveT);const n=cur;saveT=setTimeout(()=>{paint.toBlob(async b=>{const d=await db();if(!d||!b)return;try{d.transaction('p','readwrite').objectStore('p').put(b,BOOK+'/'+n)}catch(e){}},'image/png')},900)}
+paint.addEventListener('pointerup',()=>later());board.addEventListener('pointerup',()=>later());
+// ---- decrypt + boot
+const b64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((s.length+3)%4)),c=>c.charCodeAt(0));
+async function dec(key,url){const r=await fetch(url);if(!r.ok)throw new Error('net');const u=new Uint8Array(await r.arrayBuffer());return crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},key,u.slice(12))}
+function gate(msg){if(msg)document.getElementById('gateMsg').textContent=msg;document.getElementById('ovLoad').classList.remove('on');document.getElementById('ovGate').classList.add('on')}
+document.getElementById('gateSample').href='#'+SAMPLE;
+addEventListener('hashchange',()=>location.reload());
+(async()=>{
+  const m=/^#?([a-z0-9]{6,})\.([A-Za-z0-9_-]{20,})$/.exec(location.hash);
+  if(!m)return gate();
+  document.getElementById('ovLoad').classList.add('on');
+  try{
+    const key=await crypto.subtle.importKey('raw',b64(m[2]),'AES-GCM',false,['decrypt']);BOOK=m[1];
+    const man=JSON.parse(new TextDecoder().decode(await dec(key,`b/${BOOK}/m.bin`)));
+    document.getElementById('btitle').textContent=man.t;document.title='لوّن مع Bigz — '+man.t;
+    PAGES=man.p.map((t,i)=>({n:i+1,title:t}));
+    let done=0;const msg=document.getElementById('loadMsg');
+    await Promise.all(PAGES.map(async p=>{const buf=await dec(key,`b/${BOOK}/${p.n}.bin`);IMG[p.n]=URL.createObjectURL(new Blob([buf],{type:'image/png'}));msg.textContent=`جارٍ تجهيز الدفتر… ${++done} من ${PAGES.length}`}));
+    buildStrip();document.getElementById('ovLoad').classList.remove('on');loadPage(1);
+  }catch(e){gate('تعذّر فتح هذا الرابط. تأكد أنك نسخته كاملًا من دفترك.')}
+})();
+</script>
+</body>
+</html>
